@@ -37,7 +37,7 @@ test.group('Illustration show view', (group) => {
     const tag2 = await TagFactory.merge({ name: 'Second-Tag', user_id: user.id }).create()
     await illustration.related('tags').attach([tag.id, tag2.id])
 
-    const response = await client.get(`/illustrations/${illustration.id}`).loginAs(user)
+    const response = await client.get(`/illustration/${illustration.id}`).loginAs(user)
 
     response.assertStatus(200)
     response.assertTextIncludes('Owner Show Story')
@@ -82,7 +82,7 @@ test.group('Illustration show view', (group) => {
       private: false,
     }).create()
 
-    const response = await client.get(`/illustrations/${illustration.id}`).loginAs(editor)
+    const response = await client.get(`/illustration/${illustration.id}`).loginAs(editor)
 
     response.assertStatus(200)
     response.assertTextIncludes('Team Editor Story')
@@ -112,7 +112,7 @@ test.group('Illustration show view', (group) => {
       private: false,
     }).create()
 
-    const response = await client.get(`/illustrations/${illustration.id}`).loginAs(readonly)
+    const response = await client.get(`/illustration/${illustration.id}`).loginAs(readonly)
 
     response.assertStatus(200)
     response.assertTextIncludes('Team Readonly Story')
@@ -179,5 +179,55 @@ test.group('Illustration show view', (group) => {
     assert.equal(places.length, 1)
     assert.equal(places[0].place, 'Study Room')
     assert.equal(places[0].location, 'Cambridge')
+  })
+
+  test('legacy /illustrations/:id redirects to canonical /illustration/:id', async ({
+    client,
+  }) => {
+    const user = await UserFactory.create()
+    const illustration = await IllustrationFactory.merge({
+      title: 'Legacy Route Story',
+      content: 'Legacy route content.',
+      user_id: user.id,
+      legacy_id: 98765,
+    }).create()
+
+    const response = await client.get('/illustrations/98765').redirects(0).loginAs(user)
+
+    response.assertStatus(302)
+    response.assertHeader('location', `/illustration/${illustration.id}`)
+  })
+
+  test('canonical /illustration/:id renders the illustration', async ({ client }) => {
+    const user = await UserFactory.create()
+    const illustration = await IllustrationFactory.merge({
+      title: 'Canonical Route Story',
+      content: 'Canonical route content.',
+      user_id: user.id,
+    }).create()
+
+    const response = await client.get(`/illustration/${illustration.id}`).loginAs(user)
+
+    response.assertStatus(200)
+    response.assertTextIncludes('Canonical Route Story')
+  })
+
+  test('/illustrations/:id redirects to canonical /illustration/:id for non-legacy id', async ({
+    client,
+  }) => {
+    const user = await UserFactory.create()
+    const illustration = await IllustrationFactory.merge({
+      title: 'Plural Route Story',
+      content: 'Plural route content.',
+      user_id: user.id,
+    }).create()
+
+    const response = await client
+      .get(`/illustrations/${illustration.id}`)
+      .redirects(0)
+      .loginAs(user)
+
+    response.assertStatus(302)
+    response.assertHeader('location', `/illustration/${illustration.id}`)
   })
 })

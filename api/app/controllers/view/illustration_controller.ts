@@ -76,7 +76,7 @@ export default class IllustrationController {
       } else {
         session.flash('success', 'Illustration created!')
       }
-      return response.redirect(`/illustrations/${illustration.id}`)
+      return response.redirect(`/illustration/${illustration.id}`)
     } catch (error) {
       console.error('Illustration store error:', error)
       session.flash('error', 'Failed to create illustration')
@@ -186,6 +186,35 @@ export default class IllustrationController {
     }
   }
 
+  public async showLegacy({ params, auth, response }: HttpContext) {
+    const rawId = _.get(params, 'id', 0)
+    const id = Number.parseInt(rawId, 10) || 0
+    if (id > 2147483647 || id < -2147483648) {
+      return response.badRequest({ message: 'Invalid id' })
+    }
+
+    try {
+      const legacy = await Illustration.query()
+        .where('legacy_id', id)
+        .andWhere('user_id', `${auth.user?.id}`)
+        .first()
+
+      if (legacy) {
+        return response.redirect(`/illustration/${legacy.id}`)
+      }
+
+      const illustration = await Illustration.find(id)
+      if (illustration) {
+        return response.redirect(`/illustration/${illustration.id}`)
+      }
+
+      return response.notFound({ message: 'Illustration not found' })
+    } catch (error) {
+      console.error('Legacy illustration redirect error:', error)
+      return response.internalServerError({ message: 'Database error' })
+    }
+  }
+
   public async edit({ params, auth, response, view, session }: HttpContext) {
     const rawId = _.get(params, 'id', 0)
     const id = Number.parseInt(rawId, 10) || 0
@@ -215,7 +244,7 @@ export default class IllustrationController {
       const canEdit = await canEditIllustration(auth.user!, illustration)
       if (!canEdit) {
         session.flash('error', 'You do not have permission to edit this illustration')
-        return response.redirect(`/illustrations/${id}`)
+        return response.redirect(`/illustration/${id}`)
       }
 
       const tags = dedupeTags(await Tag.query().where('user_id', auth.user!.id).orderBy('name'))
@@ -279,7 +308,7 @@ export default class IllustrationController {
       } else {
         session.flash('success', 'Illustration updated!')
       }
-      return response.redirect(`/illustrations/${id}`)
+      return response.redirect(`/illustration/${id}`)
     } catch (error) {
       console.error('Illustration update error:', error)
       session.flash('error', 'Failed to update illustration')

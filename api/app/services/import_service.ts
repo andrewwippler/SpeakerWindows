@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import Papa from 'papaparse'
-import * as cheerio from 'cheerio'
+import { parse as parseHTML } from 'node-html-parser'
 import JSZip from 'jszip'
 import { PDFParse } from 'pdf-parse'
 
@@ -121,27 +121,28 @@ export class ImportService {
 
   private static async parsePlaybooksHTML(filePath: string): Promise<ImportIllustration[]> {
     const content = await fs.readFile(filePath, 'utf-8')
-    const $ = cheerio.load(content)
+    const root = parseHTML(content)
 
     const bookTitle =
-      $('h1 span.c33').first().text().trim() ||
-      $('h1').first().text().trim() ||
-      $('.title').first().text().trim()
+      root.querySelector('h1 span.c33')?.text.trim() ||
+      root.querySelector('h1')?.text.trim() ||
+      root.querySelector('.title')?.text.trim() ||
+      ''
 
     const author =
-      $('p span.c17').first().text().trim() ||
-      $('p').first().text().trim() ||
-      $('.subtitle').first().text().trim()
+      root.querySelector('p span.c17')?.text.trim() ||
+      root.querySelector('p')?.text.trim() ||
+      root.querySelector('.subtitle')?.text.trim() ||
+      ''
 
     const illustrations: ImportIllustration[] = []
 
-    $('table.c4').each((_i, table) => {
-      const $table = $(table)
-      const contentText = this.tidyText($table.find('span.c9').text())
-      if (!contentText) return
+    for (const table of root.querySelectorAll('table.c4')) {
+      const contentText = this.tidyText(table.querySelector('span.c9')?.text || '')
+      if (!contentText) continue
 
-      const page = $table.find('a.c10').text().trim()
-      if (!page) return
+      const page = (table.querySelector('a.c10')?.text || '').trim()
+      if (!page) continue
 
       const source = bookTitle ? `${bookTitle} p. ${page}` : `p. ${page}`
 
@@ -159,7 +160,7 @@ export class ImportService {
         content: contentText,
         tags,
       })
-    })
+    }
 
     return this.dedupIllustrations(illustrations)
   }

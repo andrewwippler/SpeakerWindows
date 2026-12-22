@@ -86,7 +86,7 @@ test.group('View illustration actions', (group) => {
       content: 'The same story content',
     }
     const first = await client.post('/illustrations').loginAs(user).withCsrfToken().form(payload)
-    assert.match(first.redirects().join(','), /\/illustrations\/\d+/)
+    assert.match(first.redirects().join(','), /\/illustration\/\d+/)
 
     const second = await client
       .post('/illustrations')

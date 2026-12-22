@@ -89,7 +89,12 @@ router
     router.get('/illustrations', [IllustrationViewController, 'index']).as('illustrations')
     router.get('/illustrations/new', [IllustrationViewController, 'new']).as('illustrations.new')
     router.post('/illustrations', [IllustrationViewController, 'store']).as('illustrations.create')
-    router.get('/illustrations/:id', [IllustrationViewController, 'show']).as('illustrations.show')
+    router
+      .get('/illustration/:id', [IllustrationViewController, 'show'])
+      .as('illustration.show')
+    router
+      .get('/illustrations/:id', [IllustrationViewController, 'showLegacy'])
+      .as('illustrations.showLegacy')
     router
       .get('/illustrations/:id/edit', [IllustrationViewController, 'edit'])
       .as('illustrations.edit')
