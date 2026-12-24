@@ -57,6 +57,32 @@ test.group('Search API', (group) => {
     // console.log('Search response body:', body.data.illustrations, body.data.tags, body.data.places)
   })
 
+  test('search is case insensitive for illustrations, tags, and places', async ({ client }) => {
+    const loggedInUser = await client
+      .post('/api/login')
+      .accept('json')
+      .json({ email: goodUser.email, password: 'oasssadfasdf' })
+    const token = loggedInUser.body().token
+
+    for (const query of ['search', 'SEARCH', 'SeArCh']) {
+      const response = await client
+        .post('/api/search')
+        .accept('json')
+        .json({ query })
+        .bearerToken(token)
+
+      response.assertStatus(200)
+      response.assertBodyContains({ message: 'success', searchString: query })
+      response.assertBodyContains({
+        data: {
+          illustrations: [{ title: 'Search Test' }],
+          tags: [{ name: 'Search-Tag' }],
+          places: [{ place: 'Search Place' }],
+        },
+      })
+    }
+  })
+
   test('No search string returns 422', async ({ client }) => {
     const loggedInUser = await client
       .post('/api/login')

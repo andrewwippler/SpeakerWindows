@@ -181,6 +181,7 @@ export class HybridSearchService {
 
   private toTsQuery(query: string): string {
     return query
+      .toLowerCase()
       .replace(/[^a-zA-Z0-9\s]/g, ' ')
       .trim()
       .split(/\s+/)

@@ -12,15 +12,14 @@
 <ul style="margin-bottom: var(--space-4);">
   @each(place in places)
   @if(place.illustration)
-  @component('components/illustration_card', { illustration, query })
-  @end
-  @else
   <li>
-    <a href="/illustrations/{{ place.illustration.id }}">
+    <a href="/illustration/{{ place.illustration.id }}">
       {{ place.place }}{{ place.location ? ', ' + place.location : '' }}
     </a>
     &mdash; {{ place.illustration.title }}
   </li>
+  @else
+  <li>{{ place.place }}{{ place.location ? ', ' + place.location : '' }}</li>
   @end
   @end
 </ul>

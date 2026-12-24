@@ -65,6 +65,52 @@ test.group('View search', (group) => {
     assert.include(response.text(), '<strong>Searchview</strong> Story')
     assert.include(response.text(), 'href="/tags/Searchview"')
   })
+
+  test('finds titles, tags, and places case insensitively', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const illustration = await IllustrationFactory.merge({
+      title: 'River Journey',
+      content: 'A Mysterious Compass',
+      user_id: user.id,
+    }).create()
+    await PlaceFactory.merge({
+      illustration_id: illustration.id,
+      place: 'River Bend',
+      user_id: user.id,
+    }).create()
+    await TagFactory.merge({ name: 'River', user_id: user.id }).create()
+
+    for (const query of ['river', 'RIVER', 'RiVeR']) {
+      const response = await client
+        .post('/search')
+        .loginAs(user)
+        .withCsrfToken()
+        .form({ query, limit: 10 })
+
+      response.assertStatus(200)
+      assert.include(response.text(), '<strong>River</strong> Journey')
+      assert.include(response.text(), 'href="/tags/River"')
+      assert.include(response.text(), 'River Bend')
+    }
+  })
+
+  test('finds illustration content case insensitively', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    await IllustrationFactory.merge({
+      title: 'River Journey',
+      content: 'A Mysterious Compass',
+      user_id: user.id,
+    }).create()
+
+    const response = await client
+      .post('/search')
+      .loginAs(user)
+      .withCsrfToken()
+      .form({ query: 'MYSTERIOUS COMPASS', limit: 10 })
+
+    response.assertStatus(200)
+    assert.include(response.text(), '<strong>Mysterious Compass</strong>')
+  })
 })
 
 test.group('View illustration actions', (group) => {

@@ -58,19 +58,6 @@ export default class HybridSearchController {
       const queryEmbedding = userEmbedding || (await LocalEmbeddingProvider.embed(query))
       const candidates = await this.hybridSearch.retrieve(query, queryEmbedding)
 
-      if (candidates.length === 0) {
-        return response.send({
-          message: 'success',
-          searchString: query,
-          data: {
-            illustrations: [],
-            places: [],
-            tags: [],
-          },
-        })
-      }
-
-      // Step 2: Load illustrations for ranking and response
       // Step 2: Load illustrations for ranking and response
       const illustrations = await Illustration.query()
         .whereIn(
@@ -91,9 +78,9 @@ export default class HybridSearchController {
       // Step 5: Limit ranked results
       const limitedIllustrations = sortedResults.slice(0, limit).map((r) => r.illustration)
 
-      // Step 5b: Fetch illustrations where content matches LIKE query (prepend to results)
+      // Step 5b: Fetch illustrations where content matches query case-insensitively (prepend to results)
       const contentMatches = await Illustration.query()
-        .where('content', 'LIKE', `%${query}%`)
+        .whereILike('content', `%${query}%`)
         .where('user_id', auth.user?.id!)
         .limit(limit)
 
@@ -118,7 +105,7 @@ export default class HybridSearchController {
       // Step 7: Fetch places
       const places = await Place.query()
         .preload('illustration')
-        .where('place', 'LIKE', `%${query}%`)
+        .whereILike('place', `%${query}%`)
         .andWhere('user_id', `${auth.user?.id}`)
 
       return response.send({

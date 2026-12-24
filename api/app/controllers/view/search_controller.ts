@@ -64,10 +64,11 @@ export default class SearchController {
       // Step 5: Limit ranked results
       const limitedIllustrations = sortedResults.slice(0, limit).map((r) => r.illustration)
 
-      // Step 5b: Fetch illustrations where content matches LIKE query (prepend to results)
+      // Step 5b: Fetch illustrations where content/title matches query case-insensitively (prepend to results)
       const contentMatches = await Illustration.query()
-        .where('content', 'LIKE', `%${query}%`)
-        .orWhere('title', 'LIKE', `%${query}%`)
+        .where((builder) => {
+          builder.whereILike('content', `%${query}%`).orWhereILike('title', `%${query}%`)
+        })
         .where('user_id', userId)
         .limit(limit)
 
@@ -92,7 +93,7 @@ export default class SearchController {
       // Step 7: Fetch places
       const places = await Place.query()
         .preload('illustration')
-        .where('place', 'LIKE', `%${query}%`)
+        .whereILike('place', `%${query}%`)
         .andWhere('user_id', userId)
 
       return view.render('search/results', {

@@ -93,6 +93,33 @@ test.group('HybridSearchService', (group) => {
     assert.isDefined(found?.semanticRank)
   })
 
+  test('retrieveCandidates is case insensitive for FTS search', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const ill = await IllustrationFactory.merge({
+      title: 'React Components Tutorial',
+      content: 'Machine learning algorithms',
+      user_id: user.id,
+    }).create()
+
+    const mockProvider = { embed: async () => Array(384).fill(0) }
+    const indexing = new SearchIndexingService(mockProvider)
+    await indexing.indexIllustration(ill.id)
+
+    for (const query of ['react', 'REACT', 'ReAcT']) {
+      const candidates = await Illustration.retrieveCandidates(query, Array(384).fill(0))
+      const found = candidates.find((c) => c.illustrationId === ill.id)
+      assert.isDefined(found, `expected candidate for query "${query}"`)
+      assert.isDefined(found?.ftsTitleRank)
+    }
+
+    for (const query of ['machine learning', 'MACHINE LEARNING']) {
+      const candidates = await Illustration.retrieveCandidates(query, Array(384).fill(0))
+      const found = candidates.find((c) => c.illustrationId === ill.id)
+      assert.isDefined(found, `expected candidate for query "${query}"`)
+      assert.isDefined(found?.ftsBodyRank)
+    }
+  })
+
   test('Illustration.search returns ranked results', async ({ assert }) => {
     const user = await UserFactory.create()
     const ill1 = await IllustrationFactory.merge({
